@@ -1,8 +1,8 @@
 """Read audio headers and basic metadata.
 
-Uses soundfile to read the header without decoding the whole file.
-``probe_file`` never raises for a bad file -- it returns ``ok=False``
-with an ``error`` string. (Sample loading + tree walk come next.)
+Uses soundfile to read the header without decoding the whole file, which
+matters when walking a large corpus. ``probe_file`` never raises for a
+bad file -- it returns ``ok=False`` with an ``error`` string.
 """
 
 from __future__ import annotations
@@ -78,3 +78,19 @@ def probe_file(path: str) -> AudioInfo:
         return AudioInfo(path=path, ok=False, error=str(exc), ext=ext, bytes=size)
 
 
+def load_samples(path: str, max_seconds: Optional[float] = None) -> tuple[np.ndarray, int]:
+    import soundfile as sf
+
+    with sf.SoundFile(path) as f:
+        sr = f.samplerate
+        n = f.frames if max_seconds is None else min(f.frames, int(max_seconds * sr))
+        data = f.read(frames=n, dtype="float32", always_2d=True)
+    return np.ascontiguousarray(data.T), sr
+
+
+def iter_audio_files(root: str):
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for name in sorted(filenames):
+            if os.path.splitext(name)[1].lower() in AUDIO_EXTS:
+                yield os.path.join(dirpath, name)
