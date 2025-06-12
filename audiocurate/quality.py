@@ -1,6 +1,6 @@
 """Quality signals computed from raw waveform samples.
 
-First cut: loudness and clipping. Silence / SNR / VAD come later.
+First cut: loudness, clipping and silence. SNR / VAD come later.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ class QualitySignals:
     clipping_ratio: float = 0.0
     rms_db: float = -120.0
     peak_db: float = -120.0
+    silence_ratio: float = 1.0
     n_samples: int = 0
 
     def as_dict(self) -> dict:
@@ -29,6 +30,7 @@ class QualitySignals:
             "clipping_ratio": round(self.clipping_ratio, 6),
             "rms_db": round(self.rms_db, 3),
             "peak_db": round(self.peak_db, 3),
+            "silence_ratio": round(self.silence_ratio, 6),
         }
 
 
@@ -61,6 +63,16 @@ def peak_db(x: np.ndarray) -> float:
     return _amp_to_db(float(np.max(np.abs(x))))
 
 
+def silence_ratio(x: np.ndarray, sr: int, frame_ms: float = 25.0, floor_db: float = SILENCE_FLOOR_DB) -> float:
+    # TODO: this re-frames the whole signal; share framing with future SNR code.
+    win = max(1, int(sr * frame_ms / 1000.0))
+    if x.size < win:
+        return 1.0
+    n = x.size // win
+    frames = x[: n * win].reshape(n, win)
+    rms = np.sqrt(np.mean(np.square(frames.astype(np.float64)), axis=1) + _EPS)
+    db = 20.0 * np.log10(np.maximum(rms, _EPS))
+    return float(np.count_nonzero(db < floor_db) / db.size)
 
 
 def analyze(samples: np.ndarray, sr: int) -> QualitySignals:
@@ -71,5 +83,6 @@ def analyze(samples: np.ndarray, sr: int) -> QualitySignals:
         clipping_ratio=clipping_ratio(x),
         rms_db=rms_db(x),
         peak_db=peak_db(x),
+        silence_ratio=silence_ratio(x, sr),
         n_samples=int(x.size),
     )
