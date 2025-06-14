@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from typing import Callable, Iterator, Optional
 
 from .manifest import Record
-from .probe import iter_audio_files, probe_file
+from .probe import iter_audio_files, load_samples, probe_file
+from .quality import analyze
 
 log = logging.getLogger("audiocurate.scan")
 
@@ -36,6 +37,15 @@ def scan_file(path: str, opts: ScanOptions) -> Optional[Record]:
         meta={"subtype": info.subtype, "bytes": info.bytes},
     )
 
+    if opts.with_quality:
+        try:
+            samples, sr = load_samples(path, max_seconds=opts.probe_seconds)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("decode failed for %s: %s", path, exc)
+            if not opts.skip_errors:
+                raise
+            return rec
+        rec.quality = analyze(samples, sr).as_dict()
     return rec
 
 
