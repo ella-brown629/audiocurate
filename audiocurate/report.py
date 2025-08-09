@@ -44,3 +44,11 @@ def summarize(records: Iterable[Record]) -> dict:
     return summary
 
 
+def render_text(summary: dict) -> str:
+    lines = [
+        f"files        : {summary.get('n_files', 0)}",
+        f"total hours  : {summary.get('total_hours', 0.0)}",
+    ]
+    for col, val in summary.get("quality_mean", {}).items():
+        lines.append(f"{col:<18} mean={val}")
+    return "\n".join(lines)
