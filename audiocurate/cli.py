@@ -1,17 +1,21 @@
 """Command line entry point.
 
-For now the only subcommand is `scan`; filtering/report/split land later.
+Subcommands: scan, filter, report. (split/dedup added later.)
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 
 import click
 
 from . import __version__
-from .manifest import write_manifest
+from .config import load_config
+from .filters import FilterConfig, apply_filters
+from .manifest import read_manifest, write_manifest
+from .report import render_text, summarize
 from .scan import ScanOptions, scan_tree
 
 log = logging.getLogger("audiocurate")
@@ -38,7 +42,7 @@ def main(ctx: click.Context, verbose: int) -> None:
 
 @main.command()
 @click.argument("root", type=click.Path(exists=True, file_okay=False))
-@click.option("-o", "--output", required=True, help="Output manifest (.jsonl).")
+@click.option("-o", "--output", required=True, help="Output manifest (.jsonl/.tsv).")
 @click.option("--no-quality", is_flag=True, help="Skip waveform decoding / quality signals.")
 @click.option("--probe-seconds", type=float, default=30.0, show_default=True)
 def scan(root: str, output: str, no_quality: bool, probe_seconds: float) -> None:
@@ -46,6 +50,27 @@ def scan(root: str, output: str, no_quality: bool, probe_seconds: float) -> None
     opts = ScanOptions(with_quality=not no_quality, probe_seconds=probe_seconds)
     n = write_manifest(output, scan_tree(root, opts))
     click.echo(f"scanned -> {n} records written to {output}")
+
+
+@main.command()
+@click.argument("manifest", type=click.Path(exists=True))
+@click.option("-o", "--output", required=True)
+@click.option("-c", "--config", "config_path", type=click.Path(exists=True))
+def filter(manifest: str, output: str, config_path: str) -> None:
+    """Drop records that fail the configured quality thresholds."""
+    cfg = load_config(config_path).filter if config_path else FilterConfig()
+    result = apply_filters(read_manifest(manifest), cfg)
+    write_manifest(output, result.kept)
+    click.echo(json.dumps(result.summary(), indent=2))
+
+
+@main.command()
+@click.argument("manifest", type=click.Path(exists=True))
+@click.option("--json", "as_json", is_flag=True)
+def report(manifest: str, as_json: bool) -> None:
+    """Print summary statistics for a manifest."""
+    summary = summarize(read_manifest(manifest))
+    click.echo(json.dumps(summary, indent=2) if as_json else render_text(summary))
 
 
 if __name__ == "__main__":  # pragma: no cover
