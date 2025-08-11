@@ -1,0 +1,21 @@
+# Default curation profile.
+# Conservative thresholds suitable for general 16 kHz speech corpora.
+
+filter:
+  min_duration_sec: 1.0
+  max_duration_sec: 30.0
+  min_sample_rate: 16000
+  allowed_channels: [1]
+  max_clipping_ratio: 0.01      # > 1% clipped samples is rejected
+  min_rms_db: -45.0             # drop near-silent files
+  max_silence_ratio: 0.6        # mostly-silence files are useless
+  min_snr_db: 10.0
+  min_vad_ratio: 0.2
+
+split:
+  train: 0.90
+  dev: 0.05
+  test: 0.05
+  seed: 1234
+  shard_size: 2000
+  # group_by: speaker            # uncomment to keep speakers in one split
