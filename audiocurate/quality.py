@@ -147,11 +147,15 @@ def est_snr_db(x: np.ndarray, sr: int) -> float:
     """
     frames = _frame(x, sr)
     db = _frame_db(frames)
-    if db.size < 2:
+    if db.size < 4:
         return 0.0
     speech = np.percentile(db, 95.0)
     noise = np.percentile(db, 5.0)
-    return float(speech - noise)
+    snr = float(speech - noise)
+    # Guard against degenerate clips (all silence -> ~0 spread).
+    if not np.isfinite(snr) or snr < 0.0:
+        return 0.0
+    return snr
 
 
 def analyze(samples: np.ndarray, sr: int) -> QualitySignals:
