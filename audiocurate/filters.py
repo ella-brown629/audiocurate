@@ -40,6 +40,10 @@ class FilterConfig:
     @classmethod
     def from_dict(cls, d: dict) -> "FilterConfig":
         known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        unknown = set(d) - known
+        if unknown:
+            # Not fatal -- warn so a typo'd key does not silently disable a rule.
+            log.warning("ignoring unknown filter keys: %s", sorted(unknown))
         return cls(**{k: v for k, v in d.items() if k in known})
 
 
