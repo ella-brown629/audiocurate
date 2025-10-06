@@ -13,7 +13,7 @@ from typing import Iterable, Iterator, Optional
 
 log = logging.getLogger("audiocurate.manifest")
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 @dataclass
@@ -25,6 +25,7 @@ class Record:
     channels: int = 0
     quality: dict = field(default_factory=dict)
     content_hash: str = ""
+    fingerprint: str = ""
     split: Optional[str] = None
     shard: Optional[int] = None
     meta: dict = field(default_factory=dict)
@@ -39,6 +40,7 @@ class Record:
             channels=int(d.get("channels", 0)),
             quality=d.get("quality", {}),
             content_hash=d.get("content_hash", ""),
+            fingerprint=d.get("fingerprint", ""),
             split=d.get("split"),
             shard=d.get("shard"),
             meta=d.get("meta", {}),
