@@ -1,6 +1,6 @@
 """Deterministic train/dev/test splitting.
 
-Scaffold: seeded hashing + bucket boundaries. Assignment comes next.
+First version: per-record seeded hashing, no grouping yet.
 """
 
 from __future__ import annotations
@@ -44,3 +44,10 @@ def _bucket(u: float, fr: tuple[float, float, float]) -> str:
     return "test"
 
 
+def split_records(records: Iterable[Record], cfg: SplitConfig) -> list[Record]:
+    fr = cfg.normalised()
+    recs = list(records)
+    for rec in recs:
+        rec.split = _bucket(_unit_hash(rec.id, cfg.seed), fr)
+    log.info("split %d records (seed=%d)", len(recs), cfg.seed)
+    return recs
