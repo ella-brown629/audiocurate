@@ -1,6 +1,6 @@
 """Command line entry point.
 
-Subcommands: scan, filter, report. (split/dedup added later.)
+Subcommands: scan, filter, split, report. (dedup lands later.)
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from .filters import FilterConfig, apply_filters
 from .manifest import read_manifest, write_manifest
 from .report import render_text, summarize
 from .scan import ScanOptions, scan_tree
+from .split import SplitConfig, split_records, split_stats
 
 log = logging.getLogger("audiocurate")
 
@@ -62,6 +63,24 @@ def filter(manifest: str, output: str, config_path: str) -> None:
     result = apply_filters(read_manifest(manifest), cfg)
     write_manifest(output, result.kept)
     click.echo(json.dumps(result.summary(), indent=2))
+
+
+@main.command()
+@click.argument("manifest", type=click.Path(exists=True))
+@click.option("-o", "--output", required=True)
+@click.option("-c", "--config", "config_path", type=click.Path(exists=True))
+@click.option("--seed", type=int, default=None, help="Override the split seed.")
+@click.option("--group-by", default=None, help="Meta key to keep together (e.g. speaker).")
+def split(manifest: str, output: str, config_path: str, seed: int, group_by: str) -> None:
+    """Assign deterministic train/dev/test splits and shards."""
+    cfg = load_config(config_path).split if config_path else SplitConfig()
+    if seed is not None:
+        cfg.seed = seed
+    if group_by is not None:
+        cfg.group_by = group_by
+    records = split_records(read_manifest(manifest), cfg)
+    write_manifest(output, records)
+    click.echo(json.dumps(split_stats(records).as_dict(), indent=2))
 
 
 @main.command()
