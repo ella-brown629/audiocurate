@@ -2,11 +2,30 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.eggs/
 build/
 dist/
+.installed.cfg
+
+# Tests / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
 
 # Virtualenvs
 .venv/
 venv/
+env/
 
+# Editor / OS
+.idea/
+.vscode/
 .DS_Store
+
+# Local data / scratch outputs
+out/
+*.jsonl
+*.tsv
+!tests/**/*.jsonl
+corpus/
