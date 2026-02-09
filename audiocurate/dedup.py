@@ -109,7 +109,11 @@ def group_exact(items: Iterable[tuple[str, str]]) -> list[DupGroup]:
 def group_near(items: list[tuple[str, str]], max_distance: int = 8) -> list[DupGroup]:
     """Greedy near-duplicate grouping over ``(id, fingerprint)`` pairs.
 
-    O(n^2) in the number of items; fine for a per-shard pass.
+    O(n^2) in the number of items -- fine for a per-shard pass, but the
+    caller should bucket by duration first on a huge corpus.
+
+    FIXME: a real implementation would LSH the fingerprints; the greedy
+    scan is good enough for the dataset sizes we have hit so far.
     """
     groups: list[DupGroup] = []
     used = [False] * len(items)
