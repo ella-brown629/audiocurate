@@ -1,0 +1,22 @@
+# Strict profile: high-quality TTS-grade subset.
+# Keeps only clean, well-recorded, mono 16 kHz+ speech.
+
+filter:
+  min_duration_sec: 2.0
+  max_duration_sec: 20.0
+  min_sample_rate: 22050
+  allowed_channels: [1]
+  max_clipping_ratio: 0.0005
+  min_rms_db: -35.0
+  max_rms_db: -10.0
+  max_silence_ratio: 0.35
+  min_snr_db: 20.0
+  min_vad_ratio: 0.4
+
+split:
+  train: 0.95
+  dev: 0.025
+  test: 0.025
+  seed: 20250601
+  shard_size: 1000
+  group_by: speaker
