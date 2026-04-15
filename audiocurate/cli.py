@@ -64,12 +64,27 @@ def main(ctx: click.Context, verbose: int) -> None:
               help="Decode at most this many seconds per file for quality.")
 def scan(root: str, output: str, no_quality: bool, no_fingerprint: bool, probe_seconds: float) -> None:
     """Walk ROOT, probe every audio file, and write a manifest."""
+    try:
+        from tqdm import tqdm
+    except ImportError:  # tqdm is optional; degrade to a plain counter
+        tqdm = None
+
     opts = ScanOptions(
         with_quality=not no_quality,
         with_fingerprint=not no_fingerprint,
         probe_seconds=probe_seconds,
     )
-    n = write_manifest(output, scan_tree(root, opts))
+
+    bar = tqdm(unit="file", desc="scan") if tqdm else None
+
+    def progress(n: int) -> None:
+        if bar is not None:
+            bar.update(1)
+
+    records = scan_tree(root, opts, on_progress=progress)
+    n = write_manifest(output, records)
+    if bar is not None:
+        bar.close()
     click.echo(f"scanned -> {n} records written to {output}")
 
 
