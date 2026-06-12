@@ -142,7 +142,7 @@ split:
   # group_by: speaker   # keep all clips of a speaker in one split
 ```
 
-See `configs/default.yaml`.
+See `configs/default.yaml` and `configs/strict.yaml`.
 
 ## Reproducibility
 
@@ -155,6 +155,8 @@ across train/test.
 
 ## Changelog
 
+- **v0.5** (2026-06) — strict config profile, TSV manifest round-trip,
+  per-split hours in the report.
 - **v0.4** (2026-02) — near-duplicate grouping via perceptual fingerprint;
   `dedup` subcommand.
 - **v0.3** (2025-11) — deterministic seeded splitting + sharding,
